@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreePlay</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#181715">
+<style>
+@font-face { font-family: Inter; src: url(site/fonts/inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: radial-gradient(70vw 70vw at 50% 40%, #2a2926 0%, #181715 70%); color: #eeece6;
+  font: 17px/1.55 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
+  display: grid; place-items: center; padding: 6vh 22px; text-align: center; }
+main { max-width: 640px; }
+img { width: min(560px, 90vw); height: auto; display: block; margin: 0 auto 36px; }
+.logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; font-size: 19px; letter-spacing: -0.03em; margin-bottom: 22px; }
+.logo i { display: grid; grid-template-columns: repeat(2, 7px); gap: 2px; }
+.logo b { width: 7px; height: 7px; border-radius: 2px; }
+h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 700; }
+p { color: #a29f96; margin-top: 16px; font-size: 18px; }
+a.btn { display: inline-block; margin-top: 28px; padding: 13px 20px; border-radius: 11px; background: #eeece6; color: #181715; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <img src="site/img/poster.webp" alt="" width="1400" height="990">
+  <div class="logo"><i><b style="background:#ff6a3d"></b><b style="background:#f2d43a"></b><b style="background:#34d6a8"></b><b style="background:#9a80ff"></b></i>FreePlay</div>
+  <h1>Almost there...</h1>
+  <p>FreePlay Beta 0.2 is currently unavailable, FreePlay 1.0 will be arriving very shortly/</p>
+  <a class="btn" href="https://github.com/sloppyjoo/freeplay">GitHub</a>
+</main>
+</body>
+</html>
