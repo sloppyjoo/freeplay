@@ -113,7 +113,7 @@ Then **eject the card properly** before you pull it out (on a Mac, click the eje
 
 ### Step 6: Check it worked
 
-Go to *Settings → Firmware* and look at the version. It should say `1.3.0-FreePlay1.0.2` on the Play+, or `1.6.0-FreePlay1.0.2` on the original Play. Your Menu should now have **LFO** and **Matrix** rows.
+Go to *Settings → Firmware* and look at the version. It should say `1.3.0-FreePlay1.0.3` on the Play+, or `1.6.0-FreePlay1.0.3` on the original Play. Your Menu should now have **LFO** and **Matrix** rows.
 
 ### Prefer the command line?
 
@@ -158,6 +158,8 @@ Nothing touches your pattern until **PLACE** (Shift + bottom key). Turn the enco
 | **One per step** | Slice 1 on step 1, slice 2 on step 2, and so on. |
 
 The numbered squares and the pads show the result first. Click to write it (one undo brings the old trigs back), or Back to leave it.
+
+To choose one trig's slice yourself, hold the trig, then turn the encoder or tap a slice's pad.
 
 After that, moving a cut only changes the trigs that play its slices. Back on One Shot, the trigs play the whole sample, and the cuts wait for you. They're saved with your project.
 

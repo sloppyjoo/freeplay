@@ -5,7 +5,7 @@
 #define TARGET_H
 #include "../play160.h"
 
-#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.2"
+#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.3"
 
 /* (ITCM 0x3000..0x8000 held the SD module rt.mod until RC10; nothing of FreePlay's runs there now) */
 #define CFW_IS_CODE(a) (((a) >= 0x60000000u && (a) < 0x61000000u) || ((a) >= 0x3000u && (a) < 0x8000u))
@@ -32,8 +32,8 @@
 #define CFW_EXT_MAGIC 0x58574643u /* "CFWX" */
 #define CFW_EXT_MAX 0x10000u
 #define CFW_UI_RAM_SIZE 0x280u /* cfw_ui_ram 0x20001480..0x20001700 (the DTCM gap below cfw_ram) */
-#define CFW_STREAM_RESERVE 0xC0000u /* stream.c's state at the top of the sample pool (768 KB: rings 256 KB, trig starts
-                                     * 192 KB, table 223 KB) */
+#define CFW_STREAM_RESERVE 0xC4000u /* stream.c's state at the top of the sample pool (784 KB: rings 256 KB, trig starts
+                                     * 192 KB, table 239 KB) */
 #define CFW_RAMG_ZERO {0x4ada8u, 42800u} /* display RAM of the Play+ synth logos stock no longer loads (freed): zeroed at boot */
 /* FlexRAM (stock's start-up code sets GPR17 0xaaaaaab9): ITCM 32 KB (rt.mod), OCRAM 32 KB at 0x20200000 (stock's),
  * DTCM 448 KB. Nothing behind 0x20208000: what FreePlay kept there read back 0 on the user's Play (2026-12-13: USB

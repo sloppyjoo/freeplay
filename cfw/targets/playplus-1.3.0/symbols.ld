@@ -125,6 +125,8 @@ fw_scale_masks         = 0x6008890c; /* u16[39]: bit i = i semitones above the r
 fw_usb_update          = 0x600e11f1; /* USB storage screen vtable 0x6007b850 +0x0c update(scr) */
 fw_usb_hide            = 0x600e126d; /* USB storage screen vtable 0x6007b850 +0x08 hide(scr) */
 fw_display_start       = 0x600ab511; /* FUN_600ab510(disp, mode, cfg, ?, version text): display start-up, mode 1 = power-on: fonts + logo into RAM_G, the first frame */
+fw_disp_step           = 0x600ab395; /* FUN_600ab394(disp): the main loop's display step (a widget drawn / cached, or a frame composed) */
+fw_in_scan             = 0x600af191; /* FUN_600af190(scanner = disp + 0x3b4): one knob or key read, 1 ms or more after its last */
 /* USB Audio (usbaudio.c, hooks.c): stock's USB Audio 2.0 device (RE_NOTES "USB audio") */
 fw_audio_enter         = 0x600ac13d; /* FUN_600ac13c(obj): the audio callback's first call (profiler start) */
 fw_usb_in_mix          = 0x600ad401; /* veneer -> ITCM 0x1338c (l, r, n): the computer's block over l / r while it streams */

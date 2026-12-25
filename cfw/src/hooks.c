@@ -537,6 +537,7 @@ void cfw_app_update(void *app)
         return;
     }
     cfw_pages_keep_hidden(app);
+    cfw_catch_up();
     cfw_st_tick(); /* every pass: the streaming voices' card reads */
     if (!cfw_tick_due())
         return;

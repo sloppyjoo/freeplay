@@ -121,6 +121,8 @@ fw_bmp_upload            = 0x00000869; /* = RT 0x600207b1: (src, len, RAM_G addr
 fw_menu_build_fw         = 0x000347c9; /* = RT 0x6005a471: stock Settings > Firmware builder (Settings builder literal 0x3671c) */
 fw_logo_bmp              = 0x00061294; /* stock boot logo, 100 x 100 L8 (target.json logo.at): its flash holds FreePlay code */
 fw_display_start         = 0x00003ff9; /* = RT 0x600227a1 (same entry: mode to +0x34, > 1 returns; logo 0x61294; called at 0x855c) */
+fw_disp_step           = 0x00003e79; /* = RT 0x60022625 (same code; called at 0x372a) */
+fw_in_scan             = 0x00006705; /* = RT 0x600263c1 (same code; called at 0x51b6, scanner = disp - 0xb84) */
 
 /* USB Audio (usbaudio.c over usbk66.c; RE_NOTES "K66 USB audio"): Teensyduino's usb_isr 0x12b9c (vector 0x114) */
 fw_xram                  = 0x1fff4354; /* the external RAM's bump allocator {vt 0x9aa7c, ptr, left} (ptr 0x71ffee80, 0x1180 B left

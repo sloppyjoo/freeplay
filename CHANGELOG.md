@@ -1,5 +1,18 @@
 # Changelog
 
+## FreePlay 1.0.3
+
+**Fixed**
+
+- The screen no longer freezes while a heavy project plays. It could stand still until you pressed Stop. Now it keeps drawing, just slower when your Play is very busy.
+- Long samples with long file or folder names stream from the SD card like the others. Before, they were loaded whole, and you could run into "Not enough sample memory".
+
+**New**
+
+- Slicer: put your slices in any order. On the Start / End page, hold a trig, then turn the encoder or tap a slice's pad to choose what it plays.
+
+Settings → Firmware shows `1.3.0-FreePlay1.0.3` on the Play+ and `1.6.0-FreePlay1.0.3` on the original Play.
+
 ## FreePlay 1.0.2
 
 **Fixed**

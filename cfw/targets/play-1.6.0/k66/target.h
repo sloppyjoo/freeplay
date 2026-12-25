@@ -6,7 +6,7 @@
 #define TARGET_H
 #include "../play160.h"
 
-#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.2"
+#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.3"
 
 /* K66 memory (see src/cfw.h): SRAM_L + SRAM_U 0x1FFF0000..0x2002FFFF, FlexBus RAM 0x70000000 (32 MB); program flash
  * 0x00000000..0x000FFFFF (0 itself is never a valid pointer) */
@@ -32,12 +32,12 @@
 
 /* ---- memory -------------------------------------------------------------------------------------------------- */
 #define CFW_UI_RAM_SIZE 0x400u /* cfw_ui_ram 0x1FFF9100..0x1FFF9500 (SRAM_L tail, after cfw_ram) */
-#define CFW_STREAM_RESERVE 0xC0000u /* streaming's state (768 KB) */
+#define CFW_STREAM_RESERVE 0xC4000u /* streaming's state (784 KB) */
 /* The top of the sample pool (stock: data 0x704D900C, 14233402 samples, end 0x71FFEE80, virtual K66 2026-12-01): a
  * 32-byte header, then streaming's state (stream.c); streamk.c cfw_res_take */
 #define ST_POOL_END 0x71ffee80u
-#define ST_STATE_AT 0x71f3ee80u /* ST_POOL_END - CFW_STREAM_RESERVE (streamk.c asserts it) */
-#define ST_RES_BASE 0x71f3ee60u
+#define ST_STATE_AT 0x71f3ae80u /* ST_POOL_END - CFW_STREAM_RESERVE (streamk.c asserts it) */
+#define ST_RES_BASE 0x71f3ae60u
 /* the SRAM_L tail stock never writes: */
 #define USB_STATE 0x1fff8780u /* usbaudio.c's state (1636 B) */
 #define MFX_STATE 0x1fff8e00u /* midifx.c's state (444 B of 512; cfw_mfx_state, symbols.ld) */

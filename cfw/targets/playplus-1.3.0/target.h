@@ -4,7 +4,7 @@
 #ifndef TARGET_H
 #define TARGET_H
 
-#define CFW_VERSION_STRING "1.3.0-FreePlay1.0.2"
+#define CFW_VERSION_STRING "1.3.0-FreePlay1.0.3"
 
 /* ---- features built on this board (everything else is built on every board) ---------------------------------- */
 #define CFW_FAST_EVE 1   /* the display bus without the NXP driver per byte (perf.c) */
@@ -32,8 +32,8 @@
 #define CFW_POOL_ARENA 0x10000u /* FreePlay's states (cfw_state_new: pages, MIDI FX, USB Audio ...): the top 64 KB of the sample
                                  * pool (hooks.c). Not stock's DTCM heap: a few KB left there, which stock's file opens need
                                  * (its operator new hangs when it runs out); not OCRAM2: no data there on the Play+ */
-#define CFW_STREAM_RESERVE 0x130000u /* stream.c's state above the arena (1.19 MB of the pool: rings 512 KB, trig starts
-                                      * 384 KB, table 223 KB) */
+#define CFW_STREAM_RESERVE 0x134000u /* stream.c's state above the arena (1.19 MB of the pool: rings 512 KB, trig starts
+                                      * 384 KB, table 239 KB) */
 
 /* ---- layouts particular to this firmware --------------------------------------------------------------------- */
 #define APP_MENU_CTX 0x4460 /* the menu controller (layout.h MENU_CTX_*) inside the app */

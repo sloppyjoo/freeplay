@@ -1,21 +1,21 @@
 /* The Slicer (redesign, user 2026-12-05). A sample track is One Shot (stock) or Slice. A Slice track keeps its own cut
  * list (mod_save cut[], saved with the project); the sequence only changes when PLACE writes the slices to steps. On a
- * Slice track the Start / End page is the Slicer (a single held trig: its own points, startend.c; the Sample page stays
- * Sample / Folder); while it is up the pad grid is the slices, one pad each (4 rows of 16, the track's colour,
+ * Slice track the Start / End page is the Slicer (the Sample page stays Sample / Folder); while it is up the pad grid is the slices, one pad each (4 rows of 16, the track's colour,
  * the selected one white).
  *
  *   top key           SLICES: encoder / knob 7 = the count (2 .. 64, equal cuts); Shift + click: 16 again
  *   bottom key        CUT: encoder / knob 7 = the selected slice's start (slice 1: its end), joined to its neighbour,
  *                     snapped to the nearest zero crossing; click = the slice split in two; Shift + click = that cut
  *                     removed (merged with the slice before)
- *   a pad             plays that slice on the track's voice and selects it
+ *   a pad             plays that slice on the track's voice and selects it; trigs held: they get it
  *   Shift + top       ENGINE (also a One Shot track's Start / End page), latched: the encoder / knob 7 pick One Shot /
  *                     Slice until a key or Back lets go (cfw_slicer_engine; the control rules, 2026-12-07)
  *   Shift + bottom    PLACE: a layer, the pads show where the
  *                     slices land (ghost); encoder / knob 7 = On my trigs / Like the sample / One per step; click writes them
  *                     (one undo step); Back cancels
  *   Shift + encoder   zoom
- *   trigs held        (held before the page came up) the encoder gives them the next / previous slice
+ *   trigs held        (held before the page came up) the encoder / knob 7 give them the next / previous slice (one that
+ *                     plays no slice: the selected one)
  * Cut edits: the trigs playing an edited slice (Start / End = its old edges) follow, one undo step per gesture; a new
  * count is a new plan (the trigs stay). Back to One Shot: every trig plays the whole sample again; the cut list stays.
  * (Transient detection, not yet: a third way to fill the list, beside equal().) */
@@ -155,6 +155,18 @@ static s32 slice_of(const u16 *c, void *st)
         if (a == lo(c, k) && b == hi(c, k))
             return (s32)k;
     return -1;
+}
+
+/* the slice for a trig that plays none: the one it ends with if it starts about there too (the knob's first click, not
+ * touched before, is stock's and moves its Start), else the selected one */
+static s32 near_slice(const u16 *c, void *st, u32 sel)
+{
+    u32 a, b;
+    if (edges(st, &a, &b))
+        for (u32 k = 0; k < c[0]; k++)
+            if (b == hi(c, k) && a + (b - lo(c, k)) / 2 >= lo(c, k))
+                return (s32)k;
+    return (s32)sel;
 }
 
 /* the slice track t's held trig plays (-3: none held) */
@@ -426,6 +438,29 @@ u32 cfw_slicer_state(void)
                    (u32)(l->up && (l->down[0] | l->down[1] | l->down[2] | l->down[3])) << 2 : 0;
 }
 
+/* the held trigs on track t (others' left alone) play slice `pick`, or (-1) the next / previous one by d's sign; 0 = none
+ * held */
+static int give_held(struct slicer *l, void *app, u32 t, const u16 *c, s32 pick, s32 d)
+{
+    void *h[NUM_STEPS];
+    u8 tt[NUM_STEPS];
+    int nh = cfw_held_steps(app, h, tt, NUM_STEPS), on_t = 0;
+    for (int i = 0; i < nh; i++) {
+        if (tt[i] != t)
+            continue;
+        s32 k = slice_of(c, h[i]);
+        k = pick >= 0 ? pick : k < 0 ? near_slice(c, h[i], l->sel) : k + (d > 0 ? 1 : -1);
+        k = k < 0 ? 0 : k >= (s32)c[0] ? (s32)c[0] - 1 : k;
+        edit(l, app);
+        set_trig(h[i], lo(c, (u32)k), hi(c, (u32)k));
+        l->sel = (u8)k;
+        on_t = 1;
+    }
+    if (on_t) /* (their release keeps them, as after a knob turn; else stock deletes them) */
+        U8(PTR(ctrl_of(app), CTRL_MODE), MODE_HELD_EDITED) = 1;
+    return on_t;
+}
+
 /* the Slicer view's input (pages.c: a Slice track's Start / End page). 1 = taken */
 int cfw_slicer_input(void *app, u32 t, u32 kind, u32 id, u32 val)
 {
@@ -453,6 +488,7 @@ int cfw_slicer_input(void *app, u32 t, u32 kind, u32 id, u32 val)
         l->down[k >> 5] |= bit;
         if (!l->place && k < c[0]) {
             l->sel = (u8)k;
+            give_held(l, app, t, c, (s32)k, 0);
             if (have)
                 audition(t, c, k, &smp);
         }
@@ -485,25 +521,9 @@ int cfw_slicer_input(void *app, u32 t, u32 kind, u32 id, u32 val)
         return 1;
     }
     if (kind == IN_ENC || knob) {
-        void *list_[NUM_STEPS];
-        u8 tt[NUM_STEPS];
-        int nh = cfw_held_steps(app, list_, tt, NUM_STEPS), on_t = 0;
-        for (int i = 0; i < nh; i++)
-            on_t |= tt[i] == t;
-        if (on_t) { /* held trigs on this track: the next / previous slice (others' trigs left alone) */
-            for (int i = 0; i < nh; i++) {
-                if (tt[i] != t)
-                    continue;
-                s32 k = slice_of(c, list_[i]);
-                k = k < 0 ? (s32)l->sel : k + (d > 0 ? 1 : -1);
-                k = k < 0 ? 0 : k >= (s32)c[0] ? (s32)c[0] - 1 : k;
-                edit(l, app);
-                set_trig(list_[i], lo(c, (u32)k), hi(c, (u32)k));
-                l->sel = (u8)k;
-            }
-            U8(PTR(ctrl_of(app), CTRL_MODE), MODE_HELD_EDITED) = 1; /* (their release keeps them, as after a knob turn;
-                                                                     * else stock deletes them) */
-        } else if (!l->cut) {
+        if (give_held(l, app, t, c, -1, d))
+            return 1;
+        if (!l->cut) {
             count(l, c, step);
         } else if (c[0] > 1) { /* the edited cut, finer the more it is zoomed; snapped */
             u32 j = edited(l, c), o = c[j], a = lo(c, j - 1), b = hi(c, j);

@@ -35,7 +35,7 @@ def state_at(vp, board, pool):
         return B.ST_STATE_AT
     return vp.r32(pool + B.POOL_DATA) + vp.r32(pool + B.POOL_CAP) * 2 + B.get('CFW_POOL_ARENA', 32)
 ST_MAGIC = 0x5354524d
-ENT, ENT0, RUNS = 620, 164, 76  # struct st_ent size, offset of e[0] in struct st (its small fields, the big buffers' pointers,
+ENT, ENT0, RUNS = 684, 340, 76  # struct st_ent size, offset of e[0] in struct st (its small fields, the big buffers' pointers,
                                 # src), the run table's pointer in it (stream.c's _Static_assert)
 WAVS = {'a_st16.wav': (2, 2, 20.0), 'b_m24.wav': (1, 3, 12.0)}   # channels, bytes per sample, seconds
 

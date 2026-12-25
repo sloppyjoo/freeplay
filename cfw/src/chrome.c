@@ -538,8 +538,9 @@ struct chrome_heap {
     u32 owed[2];        /* hidden widgets whose refresh was left out (sync_refresh): refreshed once shown */
     u16 fill16[3];      /* the soft keys' progress fill in 1/16 px (ext_key_fill), 0 = none seen */
     u32 keys_ms, keys_poll, keys_frame; /* the soft keys' last update (ext_keys_due): ms, last poll, REG_FRAMES */
-    u32 want_ms, stock_ms, ours_ms, stock_refresh, stock_destroy, stock_show;
-    u8 in_flush;
+    u32 want_ms, stock_ms, ours_ms, stock_refresh, stock_destroy, stock_show, stock_commit;
+    u32 pass_ms, free_ms;  /* the last pass's end (cfw_catch_up); the last pass with no frame due (sync_tick) */
+    u8 in_flush, late; /* late: a commit came while a frame was held (sync_commit) */
     struct saver { /* the screensaver (below) */
         void *w, *st;     /* its widget; its styles' state (saver.c), made the first time it comes up */
         s32 slot;
@@ -941,6 +942,21 @@ static void sync_show(void *disp, u32 slot)
         sync_owed(disp, hb, slot);
 }
 
+/* A commit holds the frame until the queue reaches its head as it is now. Stock moves that mark on every commit, also
+ * while an earlier one waits: with little time left for the main loop (a busy pattern, USB audio, a slow card) the next
+ * commit, 34 ms on, always came first, and no frame was drawn until Stop (stock too; r/Polyend videos, 2026-12-25).
+ * So it moves as stock's for the first 50 ms (a page change's own commits make one frame), then stays put until its frame
+ * is out; what came since is committed right after it (sync_tick). */
+#define FRAME_DUE(disp) (U8(disp, DISP_HOLD) || U8(disp, DISP_STATE) == 2) /* held, or ready to be composed */
+static void sync_commit(void *disp)
+{
+    struct chrome_heap *hb = heap_of(disp);
+    if (FRAME_DUE(disp) && fw_millis - hb->free_ms >= 50)
+        hb->late = 1;
+    else
+        ((void (*)(void *))hb->stock_commit)(disp);
+}
+
 static void sync_refresh(void *disp, u32 slot)
 {
     struct chrome_heap *hb = heap_of(disp);
@@ -1023,9 +1039,17 @@ static void sync_tick(void *disp)
         hb->dvt[DISP_DESTROY / 4] = (u32)sync_destroy;
         hb->stock_show = hb->dvt[DISP_SHOW / 4];
         hb->dvt[DISP_SHOW / 4] = (u32)sync_show;
+        hb->stock_commit = hb->dvt[DISP_COMMIT / 4];
+        hb->dvt[DISP_COMMIT / 4] = (u32)sync_commit;
+        hb->late = 0;
         hb->want[0] = hb->want[1] = hb->owed[0] = hb->owed[1] = 0;
         *(u32 *)disp = (u32)hb->dvt;
         return;
+    }
+    if (!FRAME_DUE(disp)) {
+        hb->free_ms = fw_millis;
+        if (hb->late) /* the held frame is out */
+            hb->late = 0, ((void (*)(void *))hb->stock_commit)(disp);
     }
     for (u32 k = 0; k < 2; k++) /* shown another way (a widget's setFlags): the owed slots only (one stays owed while
                                  * its widget is hidden: a scan of every slot was a tenth of each idle pass) */
@@ -1034,6 +1058,36 @@ static void sync_tick(void *disp)
     u32 now = fw_millis;
     if (WANTED(hb) && now - hb->want_ms >= WAIT_MS && now - hb->ours_ms >= FRAME_MS)
         flush_want(disp, hb);
+}
+
+/* The end of a pass that took 1 ms or more (~0.3 ms while playing, as a rule). The display manager does one step a pass
+ * and a frame takes dozens; the scanner reads one knob or key a pass, 29 for all of them: with a busy pattern, USB audio
+ * or a slow card the screen stood still and the keys missed presses. So the scanner's next read here (stock's own, 1 ms
+ * between two; its events come in as at the start of the next pass), from 3 ms on a few rounds of both,
+ * 10 ms of them at most (MIDI, USB and the card wait for the next pass), and none after an event (the next pass covers
+ * the widgets of stock's it may have shown before a frame is made). */
+extern void fw_disp_step(void *disp);
+extern void fw_in_scan(void *scanner);
+#ifdef USB_AUDIO_K66
+#define SCANNER -0xb84 /* from the display manager, both in the hardware object */
+#else
+#define SCANNER 0x3b4
+#endif
+void cfw_catch_up(void)
+{
+    struct chrome_heap *hb = ch()->h;
+    if (!hb)
+        return;
+    u32 t0 = fw_millis, ms = t0 - hb->pass_ms, in = cfw_ram.screen.last_input;
+    for (u32 k = ms >= 3 ? 8 : !!ms; k && fw_millis - t0 < 10 && in == cfw_ram.screen.last_input; k--) {
+        void *disp = disp_of(ch()->ui); /* (again: an event may change it) */
+        if (!cfw_ptr_ok(disp))
+            break;
+        if (ms >= 3 && FRAME_DUE(disp))
+            fw_disp_step(disp);
+        fw_in_scan((char *)disp + SCANNER);
+    }
+    hb->pass_ms = fw_millis;
 }
 
 /* ---- the screensaver (saver.c: its styles and the rules): after Settings > Screensaver After without input while

@@ -137,14 +137,13 @@ static struct pg *pg_valid(void)
     return ram && !(a & 3) && g->magic == PG_MAGIC ? g : 0;
 }
 
-/* a Slice track's Start / End page unless exactly one trig is held (that trig's own points): the Slicer view
- * (slicer.c). Its Sample page stays Sample / Folder (hardware 2026-12-12: the Slicer there took the Folder row). The
+/* a Slice track's Start / End page: the Slicer view (slicer.c; trigs held, one or more: the encoder picks their slice,
+ * user 2026-12-25). Its Sample page stays Sample / Folder (hardware 2026-12-12: the Slicer there took the Folder row). The
  * track: the home's (held / selected / last selected) */
 static int slicer_view(void *app, void *home, u32 page)
 {
     u32 t = cfw_home_track(home);
-    void *one[2];
-    return app && t < MOD_TRACKS && page == PG_SE && cfw_slicer_on(t) && cfw_held_steps(app, one, 0, 2) != 1;
+    return app && t < MOD_TRACKS && page == PG_SE && cfw_slicer_on(t);
 }
 /* the menu's highlighted row reads `want` (its label: menu tree, RE_NOTES) */
 static int menu_row_is(void *ms, const char *want)

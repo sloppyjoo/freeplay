@@ -69,6 +69,7 @@ void ui_begin(u32 bg);   /* loads fonts if needed, opens the burst, clears the s
 struct cfw_ui *ui_state(void);          /* the kit state, initialised on first use after a boot */
 int ui_chip_ok(void);                   /* fonts loaded and still on the display chip (one EVE read) */
 void cfw_chrome_tick(void *app);        /* chrome.c: main loop */
+void cfw_catch_up(void);                /* chrome.c: the end of a slow pass, more steps of the screen and the inputs */
 u32 cfw_saver_size(void);                                    /* saver.c: the screensaver's styles (chrome.c puts it up) */
 void cfw_saver_start(void *st, void *app, u32 style, u32 now); /* style 1 Life, 2 Cascade, 3 Pipes */
 void cfw_saver_frame(void *st, u32 now);                      /* a display frame's step (main loop) */

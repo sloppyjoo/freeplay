@@ -7,7 +7,7 @@ Start with a project you don't mind losing, and load a loop or break into it.
 ## Basics
 
 - [ ] It updates, restarts and works as normal.
-- [ ] *Settings → Firmware* shows `1.3.0-FreePlay1.0.2` (Play+) or `1.6.0-FreePlay1.0.2` (original Play).
+- [ ] *Settings → Firmware* shows `1.3.0-FreePlay1.0.3` (Play+) or `1.6.0-FreePlay1.0.3` (original Play).
 - [ ] Your existing projects load and sound the same.
 - [ ] The Menu has LFO and Matrix rows.
 
@@ -18,6 +18,7 @@ Start with a project you don't mind losing, and load a loop or break into it.
 - [ ] Press Play once, then tap the pads: each plays its slice.
 - [ ] CUT: move a cut with the encoder. Click to split a slice, Shift + click to remove a cut. Any clicks in the sound?
 - [ ] PLACE (Shift + bottom key): try On my trigs, Like the sample and One per step. Click to write, press Play. Does it sound like your loop?
+- [ ] Hold a trig and turn the encoder, then tap a slice's pad. Does the trig play that slice?
 - [ ] Undo brings your old trigs back.
 - [ ] Switch back to One Shot: the trigs play the whole sample. Switch to Slice again: are your cuts still there?
 - [ ] Save, then reload the project. Are your cuts still there?

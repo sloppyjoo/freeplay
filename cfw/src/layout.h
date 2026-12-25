@@ -214,11 +214,15 @@
 #define DISP_CREATE 0x00   /* (disp, type, u32 desc[9]) -> slot */
 #define DISP_DESTROY 0x04  /* (disp, slot) */
 #define DISP_REFRESH 0x08  /* (disp, slot): queue a re-render */
+#define DISP_COMMIT 0x0c   /* (disp): no frame until what is queued now is drawn (hold, mark) */
 #define DISP_FLUSH 0x14    /* (disp): run until the queue and the coprocessor are idle */
 #define DISP_SHOW 0x24     /* (disp, slot) */
 #define DISP_HIDE 0x28     /* (disp, slot) */
 #define DISP_TABLE 0x08    /* widget *[DISP_SLOTS] */
 #define DISP_SLOTS 50
+#define DISP_STATE 0x14     /* u8: 0 idle, 1 a widget being cached, 2 a frame to compose */
+#define DISP_HOLD 0x15      /* u8: the frame waits for the queue to reach DISP_MARK */
+#define DISP_MARK 0x18
 #define DISP_QHEAD 0x20     /* its render queue: head, tail */
 #define DISP_QTAIL 0x24
 #define DISP_PWM_DIRTY 0x38 /* apply the wanted backlight duty on the next pass */

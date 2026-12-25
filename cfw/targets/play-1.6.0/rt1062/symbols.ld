@@ -151,6 +151,8 @@ fw_bmp_upload          = 0x600207b1; /* = Play+ 0x600a9659: (src, len, RAM_G add
 fw_menu_build_fw       = 0x6005a471; /* = Play+ 0x600e7a79: stock Settings > Firmware builder (Settings builder literal 0x6005c3f4) */
 fw_logo_bmp            = 0x60085848; /* stock boot logo, 100 x 100 L8 (target.json logo.at (between the Play+ synth logos)): its flash holds FreePlay code */
 fw_display_start       = 0x600227a1; /* = Play+ 0x600ab511 (sigmatch): display start-up, mode 1 = power-on (called at 0x600281ba) */
+fw_disp_step           = 0x60022625; /* = Play+ 0x600ab395 (sigmatch): the main loop's display step */
+fw_in_scan             = 0x600263c1; /* = Play+ 0x600af191 (sigmatch): one knob or key read */
 
 /* USB audio (usbdev.c, Settings > USB Audio; RE_NOTES "USB audio", last bullet) */
 fw_usbd_class_init     = 0x6003d2d5; /* NXP USB_DeviceClassInit(ctrl, config list 0x200005c8, &handle): `bl` at 0x6003d912 */
