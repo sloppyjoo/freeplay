@@ -1026,7 +1026,7 @@ static int picture(const char *lab, const char *val, int x, int y, int on, u32 a
 
 /* canvas 48 (approved 2026-11-26): a bank-2 row's label, value text (when stock leaves it blank) and small picture. A MIDI
  * device's CC rows say what the CC Mapping menu calls the slot ("CUTOFF \x7f CC 74"); values as stock writes the ones it
- * shows: a CC 0..127, a synth's send in % of 127, a macro from its centre (v - 64), Note Length in steps (240 a step),
+ * shows: a CC 0..127, a synth's send in % of 127, a macro from its centre (v - 64), Note Length in steps (60 a step),
  * Pitchbend +-100 */
 static int b2_cc(s32 id) { return (u32)id < 16 && (0x61bcu >> id & 1); } /* ids 2..5, 7, 8, 13, 14 */
 static int b2_kind(const struct pg *g, u32 k) /* 0 plain, 1 a synth's send, 2 a synth's macro */
@@ -1094,7 +1094,7 @@ static void b2_picture(s32 id, s32 v, int kind, int x, int y, u32 lit, u32 dim)
 {
     if (id == 12 || kind == 2) { /* Pitchbend, a macro: from the centre */
         ui_bipolar(x, y + 8, 130, 8, kind ? v - 64 : v, kind ? 64 : 100, lit, dim);
-    } else if (id == 1 || id == 15) { /* Note Length: a gate over 16 steps; Program: a row of slots, its own lit */
+    } else if (id == 1 || id == 15) { /* Note Length: a gate over its 64 steps, 4 a box; Program: a row of slots, its own lit */
         u32 n = id == 1 ? 16 : 8, w = 136 / n, on = id == 1 ? ((u32)(v < 0 ? 0 : v) + 239) / 240 : (u32)v & 7;
         for (u32 i = 0; i < n; i++)
             ui_rect(id == 1 ? (i < on ? lit : dim) : i == on ? lit : dim, x + (int)(i * w), y + 4, x + (int)(i * w + w) - 2,

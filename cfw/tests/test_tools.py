@@ -12,7 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 from ppf import PPF, HexError, diff  # noqa: E402
-from link import Linker, decode_bl, encode_bl, decode_movw, encode_movw  # noqa: E402
+from elftools.elf.elffile import ELFFile  # noqa: E402
+from link import Linker, load_symbols, decode_bl, encode_bl, decode_movw, encode_movw  # noqa: E402
 
 PLAYPLUS = os.path.join(TOP, 'PlayPlus_v1.3.0.ppf')
 PLAY = os.path.join(TOP, 'stock_firmware', 'PolyendPlay_v1.6.0.ppf')
@@ -97,13 +98,21 @@ class TestLinkerAgainstLld(unittest.TestCase):
                                ('play-1.6.0/k66', 'cortex-m4', '0xb0700')):
             with tempfile.TemporaryDirectory() as d:
                 o = os.path.join(d, 'x.o')
-                subprocess.run(['clang', '-target', 'thumbv7em-none-eabihf', f'-mcpu={cpu}', '-mfloat-abi=hard',
-                                '-mthumb', '-Os', '-ffreestanding', '-fno-builtin', '-ffunction-sections',
-                                '-fdata-sections', '-I', os.path.join(HERE, '..', 'src'), '-I',
-                                os.path.join(HERE, '..', 'targets', inc), '-c', src, '-o', o], check=True)
+                cc = ['clang', '-target', 'thumbv7em-none-eabihf', f'-mcpu={cpu}', '-mfloat-abi=hard', '-mthumb', '-Os',
+                      '-ffreestanding', '-fno-builtin', '-ffunction-sections', '-fdata-sections', '-I',
+                      os.path.join(HERE, '..', 'src'), '-I', os.path.join(HERE, '..', 'targets', inc), '-c']
+                subprocess.run(cc + [src, '-o', o], check=True)
                 syms = os.path.join(HERE, '..', 'targets', inc, 'symbols.ld')
+                # slice.c's calls into FreePlay's other files: empty functions in a second object (linked, never run)
+                with open(o, 'rb') as f:
+                    names = [s.name for s in ELFFile(f).get_section_by_name('.symtab').iter_symbols()
+                             if s['st_shndx'] == 'SHN_UNDEF' and s.name and s.name not in load_symbols(syms)]
+                stub, so = os.path.join(d, 'stub.c'), os.path.join(d, 'stub.o')
+                with open(stub, 'w') as f:
+                    f.write(''.join(f'void {n}(void) {{}}\n' for n in names))
+                subprocess.run(cc + [stub, '-o', so], check=True)
                 r = subprocess.run([sys.executable, os.path.join(HERE, 'lld_crosscheck.py'), '--base', base,
-                                    '--syms', syms, o], capture_output=True, text=True)
+                                    '--syms', syms, o, so], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 

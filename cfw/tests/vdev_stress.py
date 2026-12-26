@@ -31,9 +31,10 @@ RAM_DL_LAST = DL_MAX - 4
 HANG_MS = 1000                        # the main loop passes at least once in this much device time
 
 
-def symbols(ppf):
+def symbols(ppf, prof=''):
+    """the running board's link map (the universal Play image has two)"""
     d, sym = os.path.dirname(os.path.abspath(ppf)), {}
-    for n in ('link.map', 'link_k66.map', 'link_rt1062.map'):
+    for n in ('link.map', 'link_k66.map' if prof.endswith('k66') else 'link_rt1062.map'):
         if os.path.exists(os.path.join(d, n)):
             for ln in open(os.path.join(d, n)):
                 p = ln.split()
@@ -101,7 +102,7 @@ def main():
     shutil.copy(boot_card, card)
     d = Device(a.ppf, snap)
     s, vp = d.s, d.vp
-    sym = symbols(a.ppf)
+    sym = symbols(a.ppf, vp.profile['name'])
     seen = {'loop': 0, 'fault': 0, 'boot': 0}
     for name, key in (('cfw_app_update', 'loop'), ('cfw_fault', 'fault'), ('cfw_boot_display', 'boot')):
         if name in sym:
@@ -167,7 +168,7 @@ def main():
             s.run_ms(k)
             left -= k
             dl_max = frame['max'] if not frame['over'] else DL_MAX + 4 * frame['over']
-            if 'cfw_app_update' in sym and seen['loop'] == l0 and vp.ms - t0 >= 250:   # (no map: not watched)
+            if 'cfw_app_update' in sym and seen['loop'] == l0:   # (adds up over short actions; no map: not watched)
                 run.still = getattr(run, 'still', 0) + (vp.ms - t0)
                 if run.still >= HANG_MS:
                     raise RuntimeError(f'main loop stopped ({run.still} ms without a pass)')

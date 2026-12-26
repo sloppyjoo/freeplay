@@ -99,7 +99,7 @@ void cfw_home_wave(const struct sample *sm, int x0, int y0, int x1, int y1, u32 
 void cfw_home_wave_heads(const struct sample *sm, int x0, int y0, int x1, int y1);
 s32 cfw_home_sample_now(void *app);                  /* the home track's sample (its first trig's), -1 none */
 extern const char *const cfw_note_names[12];         /* home.c: C .. B */
-void cfw_len_text(char *b, s32 v);                   /* "1.00" steps: a bank-2 trig's Note Length (240 a step) */
+void cfw_len_text(char *b, s32 v);                   /* "1.00" steps: a bank-2 trig's Note Length (60 a step) */
 void cfw_note_name(char *b, s32 n, int trig);        /* "C4": stock's Note page value (48 = C4), trig: a trig's (60) */
 void cfw_home_sample_step(void *app, s32 d);         /* the next / previous sample of its folder on its trigs */
 void cfw_home_heads(void *home_state);  /* home.c: the playhead layer (every frame) */

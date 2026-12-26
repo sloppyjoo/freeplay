@@ -139,7 +139,7 @@ def main():
     up = lambda: vp.r32(ram + KT_DROPPED) & SAVER_ON   # noqa: E731
     idle = lambda ms: vp.w32(ram + LAST_INPUT, now() - ms)   # noqa: E731
     from vdev_stress import symbols
-    sym, faults, frames = symbols(a.ppf), [0], []
+    sym, faults, frames = symbols(a.ppf, vp.profile['name']), [0], []
     vp.hook_addr(sym['cfw_fault'] & ~1, lambda *_: faults.__setitem__(0, faults[0] + 1))
     e.on_swap = getattr(e, 'on_swap', []) + [lambda ev: frames.append((ev.dl_ptr, hash(ev.last_dl[:ev.dl_ptr])))]
     check('defaults: Screensaver Life, after 2 min', vp.r32(ram + SAVER) == 1 and vp.r32(ram + WAIT) == 1,

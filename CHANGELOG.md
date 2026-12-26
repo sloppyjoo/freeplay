@@ -1,5 +1,19 @@
 # Changelog
 
+## FreePlay 1.0.4
+
+**Fixed**
+
+- Arp and Echo: Stop now ends them right away. Before, echoes and held arps played on.
+- Arp: with two notes of the same pitch held, letting go of one keeps the other playing.
+- Arp: letting go of the last note while its page is open can no longer crash your Play.
+- Randomize: Octave Jump always moves by a full octave. Melodic Walk, Octave Jump and Mirror leave lock trigs and trigs without a note alone.
+- Play+: waveforms and the mixer's meter show both sides of a stereo sample. Before, a sound only on the right was missing.
+- MIDI tracks: the home screen shows the right Note Length. It showed a quarter of it.
+- Load Sample Pack: the preview counts only the samples that will load.
+
+Settings → Firmware shows `1.3.0-FreePlay1.0.4` on the Play+ and `1.6.0-FreePlay1.0.4` on the original Play.
+
 ## FreePlay 1.0.3
 
 **Fixed**

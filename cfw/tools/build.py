@@ -31,9 +31,10 @@ sys.path.insert(0, HERE)
 from link import Linker, load_symbols, decode_bl, encode_bl  # noqa: E402
 from ppf import PPF, diff, runs  # noqa: E402
 
+# (-fomit-frame-pointer: newer clangs' default; Apple clang 17 keeps one, and code in a fixed slot no longer fits)
 CFLAGS = ['-mthumb', '-Oz', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-exceptions',
           '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '-ffunction-sections',
-          '-fdata-sections', '-fno-common', '-fshort-enums', '-std=c11', '-Wall', '-Wextra',
+          '-fdata-sections', '-fno-common', '-fshort-enums', '-fomit-frame-pointer', '-std=c11', '-Wall', '-Wextra',
           '-Werror'] + (['-DCFW_RELEASE'] if os.environ.get('CFW_RELEASE') == '1' else [])  # build_all.py
 MEASURE = os.environ.get('CFW_MEASURE') == '1'  # the timing measurement build (src/measure.c, docs/DEBUG_PLAN.md step 0)
 CFLAGS += ['-DCFW_MEASURE'] if MEASURE else []

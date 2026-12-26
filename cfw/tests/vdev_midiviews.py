@@ -78,6 +78,18 @@ def main():
     check('knob 6: Velocity / Note Length, a length in steps', 'VELOCITY' in t and 'NOTE LENGTH' in t and
           any(x.endswith('.00') for x in t), str(t))
 
+    for v in (1, 60, 61, 458, 3840):         # the page and the home read the same length (GitHub issue 10; 60 = a step)
+        for c in (0, 4):
+            st = d.step(8, c)
+            vp.call_fn(d.vfn(st, 0x10), st, 1, v)
+        a = [x for x in page(6) if '.' in x and x.replace('.', '').isdigit()]
+        b = [x for x in home() if '.' in x and x.replace('.', '').isdigit()]
+        want = f'{(v * 100 + 30) // 60 / 100:.2f}'
+        check(f'Note Length {v} ticks: {want} on the page and the home', want in a and want in b, f'{a} {b}')
+    for c in (0, 4):
+        st = d.step(8, c)
+        vp.call_fn(d.vfn(st, 0x10), st, 1, 60)
+
     synths = os.environ.get('VPLAY_PROFILE', 'playplus').startswith('playplus')  # (the Play has no synth engines)
     page(2, 40)                             # Device: Synth 3 (the Play: USB channel 16)
     t = home()

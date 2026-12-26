@@ -12,7 +12,7 @@
 
 usage: vdev_fwpage.py <patched.ppf> [--snap BOOT.snap] [--out DIR]   (exit status 0 = all pass)
 """
-VERSION = '1.0.3'  # FreePlay's version in the Firmware list (target.h CFW_VERSION_STRING)
+VERSION = '1.0.4'  # FreePlay's version in the Firmware list (target.h CFW_VERSION_STRING)
 import argparse
 import os
 import sys

@@ -6,7 +6,7 @@
 #define TARGET_H
 #include "../play160.h"
 
-#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.3"
+#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.4"
 
 /* K66 memory (see src/cfw.h): SRAM_L + SRAM_U 0x1FFF0000..0x2002FFFF, FlexBus RAM 0x70000000 (32 MB); program flash
  * 0x00000000..0x000FFFFF (0 itself is never a valid pointer) */

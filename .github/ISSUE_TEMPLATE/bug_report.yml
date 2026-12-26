@@ -18,7 +18,7 @@ body:
     attributes:
       label: FreePlay version
       description: Settings → Firmware
-      placeholder: 1.3.0-FreePlay1.0.3
+      placeholder: 1.3.0-FreePlay1.0.4
   - type: textarea
     id: what
     attributes:

@@ -577,16 +577,19 @@ u32 cfw_track_peak(u32 t)
     void *rd = cfw_mod_reader(t);
     if (!rd || !U8(rd, RD_ACTIVE))
         return 0;
-    const s16 *d = (const s16 *)PTR(rd, RD_DATA) + U32(rd, RD_POS);
-    u32 pk = 0;
+    u32 pk = 0, at = U32(rd, RD_POS);
     s8 mm[2];   /* streamed past the pool's start: the waveform part it is in */
-    if (cfw_st_minmax(PTR(rd, RD_DATA), U32(rd, RD_POS), U32(rd, RD_POS) + 256, mm))
+    if (cfw_st_minmax(PTR(rd, RD_DATA), at, at + 256, mm))
         return (u32)(mm[1] > -mm[0] ? mm[1] : -mm[0]) << 8;
-    if (!cfw_ptr_ok(d) || !cfw_ptr_ok(d + 256))
-        return 0;
-    for (u32 i = 0; i < 256; i += 2) {
-        u32 a = (u32)(d[i] < 0 ? -d[i] : d[i]);
-        pk = a > pk ? a : pk;
+    for (u32 c = 0; c < ST_MAXCH; c++) { /* (the right channel: 0 = mono) */
+        const s16 *d = PTR(rd, RD_DATA + 4 * c);
+        if (!cfw_ptr_ok(d) || !cfw_ptr_ok(d + at) || !cfw_ptr_ok(d + at + 256))
+            break;
+        for (u32 i = 0; i < 256; i += 2) {
+            s32 y = d[at + i];
+            u32 a = (u32)(y < 0 ? -y : y);
+            pk = a > pk ? a : pk;
+        }
     }
     return pk;
 }

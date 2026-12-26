@@ -40,6 +40,7 @@ enum { ARPM_UP, ARPM_DOWN, ARPM_UPDOWN, ARPM_RANDOM }; /* ARP_MODE's values */
 #define ED_ECHO 2
 #define MSG_ON 4  /* stock's MIDI message types */
 #define MSG_OFF 5
+#define MSG_CC 6  /* its number where the note is */
 static const u8 f_sh[8] = {2, 4, 7, 9, 13, 16, 20, 24}, f_n[8] = {4, 6, 4, 10, 8, 16, 10, 25};
 #define MFX_DEF (1u << 31 | 2u << 4 | 5u << 9 | 3u << 13 | 2u << 16 | 3u << 20 | 12u << 24) /* 1/16, 60 %, 4 x 3/16, 30 % */
 struct arp {
@@ -53,7 +54,7 @@ struct mfx {
     void *dev[3];         /* the MIDI outputs, in the order their first notes came; [2] the Play+'s synths' input */
     u8 ed, sel, edit;     /* the Repeat page's editor: 0 / 1 ARP / 2 ECHO, its row (0 ON, 1..4 the settings), editing */
     struct arp a[SLOTS];
-    struct { u32 due; u8 ch, note, vel, on; } ev[EVENTS];
+    struct { u32 due; u8 ch, note, vel, on; } ev[EVENTS]; /* on: 1 + its off's place; 0 an off */
     u32 (*send[3])(void *, const u32 *); /* each output's stock handler */
     u32 rnd;
 };
@@ -129,7 +130,7 @@ static void later(struct mfx *x, u32 due, u32 len, u32 ch, u32 note, u32 vel)
             f[n++] = i;
     for (u32 k = 0; n == 2 && k < 2; k++)
         x->ev[f[k]].due = due + k * len, x->ev[f[k]].ch = (u8)(ch + 1), x->ev[f[k]].note = (u8)note,
-        x->ev[f[k]].vel = (u8)(k ? 0 : vel), x->ev[f[k]].on = (u8)!k;
+        x->ev[f[k]].vel = (u8)(k ? 0 : vel), x->ev[f[k]].on = (u8)(k ? 0 : f[1] + 1);
 }
 
 /* a note on: played, and its repeats queued when the channel echoes */
@@ -156,6 +157,23 @@ static void stop_note(struct mfx *x, struct arp *a)
     a->sound = -1;
 }
 
+/* all notes off on ch (stock's Stop: CC 123): the repeats still to come go, what sounds is let go, the arp's notes too
+ * (Stop comes from the main loop: the tick kept out) */
+static void hush(struct mfx *x, u32 ch)
+{
+    cfw_edit_lock();
+    for (u32 i = 0; i < EVENTS; i++)
+        if (x->ev[i].ch == ch + 1 && x->ev[i].on)
+            x->ev[x->ev[i].on - 1].ch = 0, x->ev[i].ch = 0;
+    for (u32 i = 0; i < EVENTS; i++)
+        if (x->ev[i].ch == ch + 1)
+            out(x, ch, x->ev[i].note, 0, 0), x->ev[i].ch = 0;
+    for (u32 s = 0; s < SLOTS; s++)
+        if (x->a[s].n && x->a[s].ch == ch)
+            stop_note(x, &x->a[s]), x->a[s].n = 0;
+    cfw_edit_unlock();
+}
+
 static void step(struct mfx *x, struct arp *a)
 {
     u32 c = cfg(a->ch), tot = a->n * (fld(c, ARP_OCT) + 1), k = a->pos++, i;
@@ -177,11 +195,15 @@ int cfw_mfx_msg(void *dev, const u32 *m, u32 (*send)(void *, const u32 *), int s
 {
     struct mfx *x = mx();
     u32 type = m[0];
-    if (!x || (type != MSG_ON && type != MSG_OFF))
+    if (!x || (type != MSG_ON && type != MSG_OFF && (type != MSG_CC || (m[1] >> 16 & 0x7f) != 123)))
         return 0;
     u32 p = synth ? 2u : x->dev[0] && x->dev[0] != dev, ch = (m[1] & 15) | p << 4, note = m[1] >> 16 & 0x7f,
         vel = m[1] >> 24 & 0x7f, c = cfg(ch); /* (ch: the channel | its output << 4; the synths: 0x20 | synth) */
     x->dev[p] = dev, x->send[p] = send;
+    if (type == MSG_CC) {
+        hush(x, ch);
+        return 0;
+    }
     if (type == MSG_ON && !vel)
         type = MSG_OFF;
     struct arp *a = 0, *f = 0;
@@ -191,14 +213,27 @@ int cfw_mfx_msg(void *dev, const u32 *m, u32 (*send)(void *, const u32 *), int s
         if (!x->a[s].n && !f)
             f = &x->a[s];
     }
-    if (type == MSG_OFF) { /* let go: out of the arp's held notes (the last one stops it); a note the arp never took (held
+    if (type == MSG_OFF) { /* let go: out of the arp's held notes, once (two of a pitch: two offs; the last one stops it); a note the arp never took (held
                       * before it was on, or no slot was free) is stock's to end */
         u32 j = 0, n = a ? a->n : 0;
         for (u32 i = 0; i < n; i++)
-            if (a->note[i] != note)
+            if (i != j || a->note[i] != note)
                 a->note[j] = a->note[i], a->v[j] = a->v[i], j++;
-        if (j == n)
+        if (j == n) { /* (an arp's or a repeat's note sounds at that pitch: a trig's off from before Stop, not theirs) */
+            if (!(c & F_ARP))
+                return 0;
+            if (a && a->sound == (s16)note)
+                return 1;
+            for (u32 i = 0; i < EVENTS; i++)
+                if (x->ev[i].ch == ch + 1 && !x->ev[i].on && x->ev[i].note == note) {
+                    u32 k = 0;
+                    while (k < EVENTS && !(x->ev[k].ch && x->ev[k].on == i + 1))
+                        k++;
+                    if (k == EVENTS)
+                        return 1;
+                }
             return 0;
+        }
         if (!(a->n = (u8)j))
             stop_note(x, a);
         return 1;
@@ -366,10 +401,12 @@ static void roll(const struct mfx *x, u32 ch, u32 c, u32 fx, int x0, int y0, int
 {
     static const u8 demo[3] = {0, 4, 7};
     const struct arp *a = arp_of(x, ch);
-    u32 on = c >> fx & 1, n = a ? a->n : 3, lo = a && !fx ? a->note[0] : 60, cw = (u32)(x1 - x0 - 4) / 16;
+    u32 n = a ? *(const volatile u8 *)&a->n : 0; /* (once: the interrupt can let the last note go meanwhile) */
+    if (!n)
+        a = 0, n = 3;
+    u32 on = c >> fx & 1, lo = a && !fx ? a->note[0] : 60, cw = (u32)(x1 - x0 - 4) / 16;
     int sc = fx ? 1 : (int)fld(c, ARP_OCT) + 1; /* (the held notes on the steps' scale, both kept in the box) */
 #define ROLL_Y(nt) ({ int y_ = y1 - 8 - (int)((nt) - lo) * 3 / sc; y_ < y0 + 4 ? y0 + 4 : y_ > y1 - 4 ? y1 - 4 : y_; })
-    __builtin_assume(n > 0); /* (arp_of: an arp with notes; else the three demo notes) */
     for (u32 i = 0; i < n && !fx; i++) {
         int y = ROLL_Y(a ? a->note[i] : 60 + demo[i]);
         ui_rect(UI_GRID, x0 + 2, y, x1 - 2, y + 2, 1);

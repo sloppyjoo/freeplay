@@ -61,7 +61,7 @@ struct st_ent {
     u32 r0;
     char ws[ST_PATH];                      /* the workspace copy */
     u32 pk_done;                           /* frames folded into pk (the pump, when no voice needs the card) */
-    s8 pk[ST_PK][2];                       /* channel 1's lowest / highest (>> 8) in ST_PK equal parts: the waveform */
+    s8 pk[ST_PK][2];                       /* the channels' lowest / highest (>> 8) in ST_PK equal parts: the waveform */
 };
 #define ST_VOICES 8              /* the sample tracks' voices (engine: app + APP_ENGINE + 4, instrument pointers) */
 #define ST_RING 16384u           /* frames per channel per voice (~0.37 s) */
@@ -899,11 +899,13 @@ static void peaks(struct st *s)
         }
         const s16 *x = (const s16 *)s->rdp;
         u32 bk = (e->full + ST_PK - 1) / ST_PK;     /* frames a part */
-        for (u32 j = 0; j < k; j++, x += e->nch) {
+        for (u32 j = 0; j < k; j++) {
             s8 *p = e->pk[(f + j) / bk];
-            s32 y = *x >> 8; /* (-128..127) */
-            p[0] = (s8)(y < p[0] ? y : p[0]);
-            p[1] = (s8)(y > p[1] ? y : p[1]);
+            for (u32 c = 0; c < e->nch; c++) {
+                s32 y = *x++ >> 8; /* (-128..127) */
+                p[0] = (s8)(y < p[0] ? y : p[0]);
+                p[1] = (s8)(y > p[1] ? y : p[1]);
+            }
         }
         if ((e->pk_done = f + k) >= e->full)
             s->pk_gen++;
@@ -1026,7 +1028,7 @@ int cfw_st_minmax(const s16 *x, u32 a, u32 b, s8 *o)
         s32 y = x[i] >> 8;
         lo = y < lo ? y : lo, hi = y > hi ? y : hi;
     }
-    u32 bk = (e->full + ST_PK - 1) / ST_PK, p0 = (a > e->res ? a : e->res) / bk, p1 = (b - 1) / bk;
+    u32 bk = (e->full + ST_PK - 1) / ST_PK, p0 = a / bk, p1 = (b - 1) / bk;
     for (u32 p = p0; p <= p1 && p < ST_PK; p++)
         lo = e->pk[p][0] < lo ? e->pk[p][0] : lo, hi = e->pk[p][1] > hi ? e->pk[p][1] : hi;
     o[0] = (s8)(lo < -127 ? -127 : lo), o[1] = (s8)hi;

@@ -5,7 +5,7 @@
 #define TARGET_H
 #include "../play160.h"
 
-#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.3"
+#define CFW_VERSION_STRING "1.6.0-FreePlay1.0.4"
 
 /* (ITCM 0x3000..0x8000 held the SD module rt.mod until RC10; nothing of FreePlay's runs there now) */
 #define CFW_IS_CODE(a) (((a) >= 0x60000000u && (a) < 0x61000000u) || ((a) >= 0x3000u && (a) < 0x8000u))

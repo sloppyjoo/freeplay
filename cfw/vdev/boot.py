@@ -56,9 +56,12 @@ def make(ppf, verbose=False, sd_image=None, fresh=True, sd_files=None, profile=N
 
 
 def fnnames():
+    """address -> stock function name for the logs; without the table (it is not in the public repository) the address"""
     import bisect
-    F = [l.split('\t') for l in open(os.path.join(HERE, '..', '..', 'rebuild', 'export', 'functions.tsv')).read()
-         .splitlines()[1:]]
+    tsv = os.path.join(HERE, '..', '..', 'rebuild', 'export', 'functions.tsv')
+    if not os.path.exists(tsv):
+        return hex
+    F = [l.split('\t') for l in open(tsv).read().splitlines()[1:]]
     st = sorted((int(p[0], 16), p[5]) for p in F)
     keys = [a for a, _ in st]
     return lambda a: st[bisect.bisect_right(keys, a) - 1][1] if a >= keys[0] else hex(a)

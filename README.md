@@ -113,7 +113,7 @@ Then **eject the card properly** before you pull it out (on a Mac, click the eje
 
 ### Step 6: Check it worked
 
-Go to *Settings → Firmware* and look at the version. It should say `1.3.0-FreePlay1.0.3` on the Play+, or `1.6.0-FreePlay1.0.3` on the original Play. Your Menu should now have **LFO** and **Matrix** rows.
+Go to *Settings → Firmware* and look at the version. It should say `1.3.0-FreePlay1.0.4` on the Play+, or `1.6.0-FreePlay1.0.4` on the original Play. Your Menu should now have **LFO** and **Matrix** rows.
 
 ### Prefer the command line?
 

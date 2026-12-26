@@ -61,7 +61,6 @@ static const u8 ids[T_N][2] = {{SP_NOTE, SP_NOTE},     {SP_NOTE, SP_NOTE},     {
                                {SP_CHANCE, SP_CHANCE}, {SP_ACTION, SP_ACTION}, {SP_START, SP_END}};
 
 struct sel1 { /* a track of the selection */
-    void *trk;
     u8 *st0;  /* its step 0 */
     u32 t, m[2]; /* its selected steps */
 };
@@ -77,17 +76,18 @@ static int pick(void *rnd, u8 *pv, u32 t, u32 only, struct sel1 *q)
             if ((u32)pr[2 * i + 1] == only)
                 break;
         }
-    q->trk = q->m[0] | q->m[1] ? VFN(pv, PV_VT_TRACK, void *, int)(pv, (int)t) : 0;
-    return cfw_ptr_ok(q->trk);
+    return (q->m[0] | q->m[1]) != 0;
 }
 static void *trig(const struct sel1 *q, u32 s) /* step s, 0 if it is no selected trig */
 {
     void *p = q->st0 + s * BUF_STEP_SIZE;
     return (q->m[s >> 5] >> (s & 31) & 1) && cfw_step_on(p) ? p : 0;
 }
-static int get(void *trk, void *st, u32 id, s16 *v) /* the trig's, else its track's */
+/* ... with a value of parameter id (*v), a Note one that sounds: no lock-only trig, no bank-2 "no note" (0) */
+static void *src(const struct sel1 *q, u32 s, u32 id, s16 *v)
 {
-    return cfw_param(st, id, v) || cfw_param(trk, id, v);
+    void *p = trig(q, s);
+    return p && cfw_param(p, id, v) && (id != SP_NOTE || (!(((const u8 *)p)[STEP_MASK + 3] & MASK_CXTL >> 24) && (*v || q->t < MOD_TRACKS))) ? p : 0;
 }
 static void draws(void *rnd, u32 t, u32 s, u32 *d)
 {
@@ -100,39 +100,47 @@ static u32 below(u32 r, u32 n) { return (u32)(((u64)(r >> 8) * n) >> 24); } /* a
 /* trig s's new value of parameter id (v: now) at a %: its own three draws, so the others don't move it */
 static s32 val(void *rnd, const struct sel1 *q, u32 x, u32 a, u32 s, u32 id, s32 v)
 {
-    void *st = trig(q, s), *p;
     s16 lo = 0, hi = 0, w;
+    void *st = id == SP_NOTE ? src(q, s, id, &w) : trig(q, s);
     s32 n = -1, r = 1 + (s32)a / 25;
     u32 d[3], k = 0, i = 0, j;
     if (!st)
         return v;
+    VFN(st, STEP_VT_RANGE, void, int, s16 *, s16 *)(st, (int)id, &lo, &hi);
+    if (id == SP_NOTE && q->t >= MOD_TRACKS)
+        lo = 12; /* (stock's lowest there; 0 = no note) */
     if (x == T_WALK) { /* each note a small step from the last (up to 1 + amount / 25 semitones) */
         for (j = 0; j <= s; j++)
-            if ((p = trig(q, j)) && get(q->trk, p, id, &w)) {
+            if (src(q, j, id, &w)) {
                 draws(rnd, q->t, j, d);
-                VFN(p, STEP_VT_RANGE, void, int, s16 *, s16 *)(p, (int)id, &lo, &hi);
-                n = n < 0 ? w : n + (s32)below(d[1], (u32)(2 * r + 1)) - r;
+                if (n < 0) {
+                    n = w;
+                    continue;
+                }
+                n += (s32)below(d[1], (u32)(2 * r + 1)) - r;
                 n = n < lo ? lo : n > hi ? hi : n;
             }
         return n < 0 ? v : n;
     }
     if (x == T_MIRROR) { /* the notes backwards, as far in as the amount says */
         for (j = 0; j < NUM_STEPS; j++)
-            if (trig(q, j))
+            if (src(q, j, id, &w))
                 i += j < s, k++;
         j = k - 1 - i; /* (the partner) */
         if ((i < j ? i : j) >= (k / 2 * a + 99) / 100)
             return v;
-        for (k = 0; !(p = trig(q, k)) || j--; k++)
+        for (k = 0; !src(q, k, id, &w) || j--; k++)
             ;
-        return get(q->trk, p, id, &w) ? w : v;
+        return w;
     }
     draws(rnd, q->t, s, d);
-    VFN(st, STEP_VT_RANGE, void, int, s16 *, s16 *)(st, (int)id, &lo, &hi);
     int hit = below(d[0], 100) < a;
-    if (x == T_OCT) /* an octave up or down */
-        v += !hit ? 0 : below(d[1], 2) ? 12 : -12;
-    else if (x == T_HUMAN) /* a little late, a little softer */
+    if (x == T_OCT) { /* an octave up or down (the other way when there is no room) */
+        n = below(d[1], 2) ? 12 : -12;
+        n = v + n < lo || v + n > hi ? v - n : v + n;
+        return hit && n >= lo && n <= hi ? n : v;
+    }
+    if (x == T_HUMAN) /* a little late, a little softer */
         v = id == SP_MICROMOVE ? (s32)below(d[1], (u32)(hi * (s32)a / 200 + 1)) : v - (s32)below(d[2], (u32)(v * (s32)a / 400 + 1));
     else if (x == T_ACCENT) /* about one in three loud, the rest down by up to 60 % */
         v = below(d[1], 3) ? v - v * (s32)a * 6 / 1000 : hi;
@@ -198,7 +206,7 @@ void cfw_rnd_apply(void *rnd, void *pattern)
             u32 s = i / 2, id = ids[x][i & 1];
             void *p = trig(&q, s);
             v = 0;
-            if (!p || (!get(q.trk, p, id, &v) && (id == SP_NOTE || id == SP_VOLUME)))
+            if (!p || (!cfw_param(p, id, &v) && (id == SP_NOTE || id == SP_VOLUME)))
                 continue;
             nv[s][i & 1] = (s16)val(rnd, &q, x, a, s, id, v);
             if (nv[s][i & 1] != v)

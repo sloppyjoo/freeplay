@@ -134,5 +134,56 @@ while presses < 4 and snapshot(PIDS[1]) != before:
     s.run_ms(100)
     presses += 1
 check('Shift + Back undoes it', snapshot(PIDS[1]) == before, f'{snapshot(PIDS[1])} (before {before}), {presses} presses')
+
+# notes at the edges (GitHub issues 9, 12): an octave is an octave or nothing; bank 2's "no note" (0) and lock-only trigs
+# stay as they are and count for no other trig's note; the same for a trig without a note of its own (its lock bit off)
+pv = vp.r32(d.sel + 0x5c)             # (stock's undo changed the pattern's buffer)
+vp.inputs.button(BTN_SHIFT, 0); s.run_ms(50); s.tap(2, after_ms=200); vp.inputs.button(BTN_SHIFT, 1); s.run_ms(200)  # bank 2
+for c in STEPS:
+    s.pad(0, c, hold_ms=40, after_ms=60)
+for t, top, notes in ((0, 119, [115, 119, 3, 0, 60, 60, 108, 12]), (8, 127, [115, 127, 0, 12, 60, 60, 13, 23])):
+    for x in (0, 1, 2):                              # Melodic Walk, Octave Jump, Mirror
+        for j, c in enumerate(STEPS):
+            st = d.step(t, c)
+            vp.call_fn(d.vfn(st, 0x10), st, 6, notes[j])
+        lock = d.step(t, STEPS[4]) + 0x29            # (step + mask + 3: the lock-only bit)
+        m = vp.mu.mem_read(lock, 1)[0]
+        vp.mu.mem_write(lock, bytes([m | 0x10]))
+        vp.call_fn(step, rnd, 40)                    # (bank 2 has fewer of stock's types: its index stays at their last)
+        last = vp.r32(rnd + 0xc)
+        vp.call_fn(step, rnd, -40)
+        vp.call_fn(step, rnd, last + x + 1)
+        pairs = vp.r32(vp.r32(rnd + 4) + 4)
+        for j, c in enumerate(STEPS):
+            vp.mu.mem_write(pairs + 2 * j, bytes([t, c]))
+        vp.w32(pairs + 0x800, len(STEPS))
+        bad, seen = [], set()
+        for seed in range(1, 9):
+            for j, c in enumerate(STEPS):
+                st = d.step(t, c)
+                vp.call_fn(d.vfn(st, 0x10), st, 6, notes[j])
+            own = d.step(t, STEPS[5]) + 0x26         # (the sixth trig: its Note lock bit)
+            vp.mu.mem_write(own, bytes([vp.mu.mem_read(own, 1)[0] & ~0x40]))
+            vp.w32(rnd + 0x10, seed)
+            vp.mu.mem_write(rnd + 0x30, struct.pack('<f', 1.0))
+            prev = [heard(c, 6, n) for c, n in zip(STEPS, notes)] if t == 0 else None
+            was = d.param(t, STEPS[5], 6)
+            vp.call_fn(apply, rnd, pv)
+            now = [d.param(t, c, 6) for c in STEPS]
+            mute = [j for j in range(8) if j in (4, 5) or (t and not notes[j])]
+            kept = was is None and now[5] is None
+            now[5] = notes[5]
+            if prev:
+                prev[5] = notes[5]
+            play = [j for j in range(8) if j not in mute]
+            if not kept or any(now[j] != notes[j] for j in mute) or any(not (12 if t else 0) <= now[j] <= top for j in play) or \
+                    (x == 1 and any(abs(now[j] - notes[j]) != 12 for j in play)) or \
+                    (x == 2 and [now[j] for j in play] != [notes[j] for j in play][::-1]) or (prev and prev != now):
+                bad.append((seed, notes, prev, now))
+            seen.add(tuple(now))
+        check(f'{names[x]}, track {t + 1}: "no note" and lock-only trigs untouched, every other note in range' +
+              (', exactly an octave' if x == 1 else ''), not bad and (x == 2 or len(seen) > 1), f'{bad[:2]}')
+        vp.mu.mem_write(lock, bytes([m]))
+        vp.w32(pairs + 0x800, 0)
 print(f'{sum(res)}/{len(res)} passed')
 sys.exit(0 if all(res) else 1)

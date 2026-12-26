@@ -1,6 +1,6 @@
 """Load Sample Pack preview (canvas 38, batch 48) on the virtual Play+: a card with two packs; under the pack list the
 highlighted pack's folders, samples and size, and the memory it would add (a Mac zip's "__MACOSX" and "._x.wav" not
-counted).
+counted), nor any .wav loose in the pack: stock loads only the ones in its folders (GitHub issue 13), checked by loading.
 usage: vdev_packs.py image.ppf [shot dir]   (exit status 0 = all pass)"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,7 @@ if not os.path.exists(snap):
     w = {n: open(os.path.join(wavdir, n), 'rb').read() for n in WAVES}
     files = {f'/Samples/{n}': w[n] for n in WAVES}
     files.update({f'/Sample Packs/Dusty Breaks/{f}/{n}': w[n] for f in ('Kicks', 'Snares') for n in WAVES})
-    files.update({f'/Sample Packs/Tiny/{n}': w[n] for n in WAVES[:1]})
+    files.update({f'/Sample Packs/Dusty Breaks/loose.wav': w[WAVES[0]], f'/Sample Packs/Tiny/{WAVES[0]}': w[WAVES[0]]})
     files.update({f'/Sample Packs/Dusty Breaks/{f}._{WAVES[0]}': b'\0' * 82 for f in ('Kicks/', '__MACOSX/Kicks/')})  # Mac zip extras
     stage.stage(ppf, None, snap, insns=BOOT_MS * 100_000, seconds=3600, quiet=True, sd_files=files)
 d = Device(ppf, snap); s, vp = d.s, d.vp
@@ -34,6 +34,21 @@ if out:
     s.shot(out + '/packs.png')
 vp.eve.cmd_log.clear(); s.turn(1, after_ms=600)
 t = [x for x in d.texts() if 'folder' in x]
-check('Tiny: 0 folders, 1 sample', t[:1] and t[0].startswith('0 folders, 1 sample, '), t)
+check('Tiny, one loose .wav: 0 folders, 0 samples', t[:1] and t[0].startswith('0 folders, 0 samples, '), t)
+
+
+def pool():
+    from vdev_sliceview import link_symbol
+    p, buf, n = vp.call_fn(link_symbol(ppf, 'cfw_app_pool') | 1, vp.profile['app']), d.out_word - 0x20, 0
+    return sum(vp.call_fn(link_symbol(ppf, 'cfw_pool_sample') | 1, p, i, buf) & 0xff for i in range(255))
+
+
+s.tap(9, after_ms=1500); s.tap(0, after_ms=6000)                       # Load, confirm
+check('Tiny loaded: no sample', pool() == 0, pool())
+# (nothing loaded: the list stays, its cursor back on the first pack)
+vp.eve.cmd_log.clear(); s.turn(0, after_ms=600)
+t = [x for x in d.texts() if 'folder' in x]
+s.tap(9, after_ms=1500); s.tap(0, after_ms=9000)
+check('Dusty Breaks loaded: the 6 samples it said', t[:1] and t[0].startswith('2 folders, 6 samples') and pool() == 6, f'{t} {pool()}')
 print(f'{sum(res)}/{len(res)} passed')
 sys.exit(0 if all(res) else 1)

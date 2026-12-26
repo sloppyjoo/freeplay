@@ -327,7 +327,7 @@ static int is_wav(const char *n)
     u32 l = slen(n);
     return l > 4 && n[l - 4] == '.' && (n[l - 3] | 32) == 'w' && (n[l - 2] | 32) == 'a' && (n[l - 1] | 32) == 'v';
 }
-/* the pack's folders and its .wav files, two levels deep (pack/x.wav, pack/folder/x.wav), and their KB */
+/* the pack's folders, the .wav files in them (stock loads only pack/folder/x.wav, none loose in the pack) and their KB */
 /* a pack's entry no one loads: hidden, "._x.wav" (a Mac's resource files) or a Mac zip's "__MACOSX" folder */
 static int pk_skip(const u8 *fno)
 {
@@ -349,13 +349,8 @@ static void pk_scan(struct fav *f, const char *row)
         return;
     while (!fw_f_readdir(d[0], fno) && fno[FNO_NAME]) {
         const char *nm = (const char *)fno + FNO_NAME;
-        if (pk_skip(fno))
+        if (pk_skip(fno) || !(fno[FNO_ATTR] & AM_DIR))
             continue;
-        if (!(fno[FNO_ATTR] & AM_DIR)) {
-            if (is_wav(nm))
-                f->pk_wavs++, f->pk_kb += U32(fno, 0) >> 10;
-            continue;
-        }
         f->pk_dirs++;
         char *r = cfw_put_str(cfw_put_str(p[1], p[0]), "/");
         for (u32 i = 0; nm[i] && r < p[1] + 94; i++)

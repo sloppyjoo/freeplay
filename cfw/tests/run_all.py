@@ -20,11 +20,16 @@ CFW = os.path.dirname(HERE)
 PY = os.path.join(CFW, '..', '.venv', 'bin', 'python')
 COMMON = ['bootanim', 'fwpage', 'browser', 'chrome', 'colors', 'decimate', 'delproj', 'projdir', 'export', 'midifx', 'masterfx', 'midiviews', 'mod', 'packs', 'pages', 'patcol', 'scale', 'fill', 'chance', 'chance_deep', 'bounds', 'trigless', 'iso',
           'perform', 'rnd', 'rowmenus', 'safestart', 'screen', 'shift', 'slicer',
-          'startend', 'stream', 'streamplay', 'longname', 'busy', 'loadfast', 'drivetype', 'tap', 'tcol', 'preview', 'smpview', 'stockaudio', 'stockmidi', 'stockleds', 'stockfiles', 'menutree', 'svfclick', 'reverb',
+          'startend', 'stream', 'streamplay', 'stereo', 'longname', 'busy', 'loadfast', 'drivetype', 'tap', 'tcol', 'preview', 'smpview', 'stockaudio', 'stockmidi', 'stockleds', 'stockfiles', 'menutree', 'svfclick', 'reverb',
           'noext', 'noextaudio', 'uikit']
 PLAYPLUS = ['patchsw', 'synthrand', 'synthed', 'usbaudio', 'usbhw', 'patchedit', 'shiftside', 'heap']
 PLAY_RT = ['usbaudio', 'usbdev', 'usbhw', 'heap']  # the Play RT image: FreePlay's USB audio device
 PLAY_K66 = ['usbaudio', 'usbk66', 'usbhw']  # the K66 image: its stereo USB audio (usbk66.c)
+
+
+def tree(board):
+    """the stock menu tree menutree compares with (the Play's: RT = K66)"""
+    return os.path.join(CFW, '..', 'docs', f"menu_tree_{'playplus' if board.startswith('playplus') else 'play'}_stock.json")
 
 
 def job(work, board, ppf, suite):
@@ -41,8 +46,7 @@ def job(work, board, ppf, suite):
                     [PY, os.path.join(HERE, 'vdev_menutree.py'), 'walk', ppf, '--snap', snap, '--out',
                      os.path.join(d, 'tree.json')],
                     [PY, os.path.join(HERE, 'vdev_menutree.py'), 'diff',
-                     os.path.join(CFW, '..', 'docs', 'menu_tree_playplus_stock.json' if board.startswith('playplus') else
-                                  'menu_tree_play_stock.json'), os.path.join(d, 'tree.json')]]  # (the Play's: RT = K66)
+                     tree(board), os.path.join(d, 'tree.json')]]
         else:
             # noextaudio: the stock-audio cases with the appended records missing (vdev_noext.py: the rest of that state)
             script = {'noextaudio': 'stockaudio'}.get(suite, suite)
@@ -93,6 +97,9 @@ def main():
             print('no image for', b)
             continue
         for s in COMMON + (PLAYPLUS if b.startswith('playplus') else PLAY_RT if b == 'play-1.6.0' else PLAY_K66 if b == 'play-1.6.0-k66' else []):
+            if s == 'menutree' and not os.path.exists(tree(b)):  # (made from the stock file: not in the public repository)
+                print(f'menutree skipped on {b}: no {os.path.relpath(tree(b), CFW)} (vdev_menutree.py walk, on the stock file)')
+                continue
             if (not a.only or s in a.only.split(',')) and s not in a.skip.split(',') and (b, s) not in done:
                 todo.append((b, os.path.abspath(ppf[0]), s))
     with ThreadPoolExecutor(a.jobs) as ex:

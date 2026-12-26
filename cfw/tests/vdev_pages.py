@@ -329,9 +329,8 @@ def main():
 
     # the views' colour is the home track's: track 2, none, track 3, their values the same (a default trig each, as
     # the project's): the view redrawn in track 3's colour (before: the old track's stayed)
-    mp = os.path.join(os.path.dirname(a.ppf), 'link.map')
-    mp = mp if os.path.exists(mp) else os.path.join(os.path.dirname(a.ppf), 'link_k66.map')
-    fn = next(int(ln.split()[0], 16) for ln in open(mp) if ln.split()[1:] == ['ui_track_color'])
+    from vdev_sliceview import link_symbol
+    fn = link_symbol(a.ppf, 'ui_track_color')
     col = [vp.call_fn(fn, t) & 0xffffff for t in range(8)]
 
     def dl_cols():                                   # COLOR_RGB values in the newest frame
