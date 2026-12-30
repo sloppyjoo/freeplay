@@ -114,6 +114,7 @@ fw_key_fill            = 0x600d928d; /* (p, keys, colours, k): soft key k's colo
 fw_audio_zero          = 0x20037d9c; /* s16[128] of zeros (a silent input) */
 fw_sinf                = 0x6016e165; /* float sinf(float), hard-float */
 fw_app_obj             = 0x20018c18; /* the app object (getter returns it) */
+fw_tempo               = 0x600ce985; /* (ctrl) -> float BPM: the external clock's (Clock In, 0 = none arriving) or the project's */
 fw_rnd_step            = 0x600edf51; /* FUN_600edf50(rnd, d): Randomize type +d, clamped 0..9 / 0..3, reroll */
 fw_rnd_text            = 0x600ee385; /* FUN_600ee384(rnd, widget): amount + type name into the knob page */
 fw_rnd_apply           = 0x600ee10d; /* FUN_600ee10c(rnd, pattern): stock types over the selection */

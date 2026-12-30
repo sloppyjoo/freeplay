@@ -404,8 +404,7 @@ void cfw_saver_start(void *st, void *app, u32 style, u32 now)
     s->t0 = s->now = now;
     s->app = app;
     s->style = (u8)style;
-    void *pm = (char *)app + APP_PATMGR, *proj = PTR(pm, PM_PROJECT);
-    float bpm = cfw_ptr_ok(proj) ? AT(proj, PROJ_TEMPO, float) : 120.f;
+    float bpm = fw_tempo((char *)app + APP_CTRL);
     s->bpm = bpm >= 20.f && bpm <= 400.f ? bpm : 120.f;
     for (u32 demo = 0; demo < 2 && !s->trk; demo++) { /* the pattern's tracks 1-8; an empty one: the demo's */
         s->demo = (u8)demo;

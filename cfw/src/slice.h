@@ -518,6 +518,7 @@ const u8 *cfw_slicer_rgb(u32 led);               /* a main pad's colour while th
 void *cfw_mod_reader(u32 t);                     /* mod.c: sample track t's voice (its reader), 0 none */
 int cfw_track_voice(u32 t, const struct sample *smp, u32 *from, u32 *pos); /* mod.c: where it started / is */
 int cfw_seq_playing(void *app);                  /* hooks.c: the sequencer is running */
+extern float fw_tempo(void *ctrl); /* stock: the tempo that plays, 0..999 BPM: Clock In's (0 = none arriving), else the project's */
 void cfw_cc_append(void *ctx, void *menu, u32 channel); /* ccpreset.c */
 void cfw_menu_build_lfo(void *ctx, void *menu);
 void cfw_menu_build_matrix(void *ctx, void *menu);

@@ -381,15 +381,16 @@ void cfw_mfx_main(void *app)
             return;
 #endif
         cfw_zero(x, sizeof *x);
+        x->beat = 22050; /* 120 BPM */
         cfw_ram.mfx = x;
         __asm__ volatile("dmb" ::: "memory");
         x->magic = MFX_MAGIC;
     }
     if (x->magic != MFX_MAGIC)
         return;
-    void *proj = PTR((char *)app + APP_PATMGR, PM_PROJECT);
-    float bpm = cfw_ptr_ok(proj) ? AT(proj, PROJ_TEMPO, float) : 120.0f;
-    x->beat = (u32)(2646000.0f / (bpm > 20.0f && bpm < 400.0f ? bpm : 120.0f)); /* 44100 x 60 / bpm */
+    float bpm = fw_tempo((char *)app + APP_CTRL);
+    if (bpm >= 10.0f) /* (0: no external clock arriving; the last tempo, as stock's sequencer) */
+        x->beat = (u32)(2646000.0f / bpm); /* 44100 x 60 / bpm */
 }
 
 #endif /* MFX_CORE */

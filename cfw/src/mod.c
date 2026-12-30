@@ -121,6 +121,7 @@ struct cfw_mod {
     u8 active[MT_START]; /* bit = track (the live targets: mod_set, lfo_write) */
     s16 base[MT_START][MOD_TRACKS], last[MT_START][MOD_TRACKS];
     u32 crush_st[MOD_TRACKS][2][4]; /* the decimator, per channel: phase, hold step, held sample, noise (svf.c) */
+    float bpm; /* the last tempo (0: none yet) */
 };
 
 static inline struct cfw_mod *peek(void)
@@ -894,9 +895,11 @@ void cfw_mod_tick(void *app)
         m->cur = (u8)cfw_first_track(fu->focus);
     /* rates */
     void *proj = PTR((char *)app + APP_PATMGR, PM_PROJECT);
-    float bpm = cfw_ptr_ok(proj) ? AT(proj, PROJ_TEMPO, float) : 120.0f;
-    if (!(bpm > 10.0f && bpm < 1000.0f))
-        bpm = 120.0f;
+    float bpm = fw_tempo(ctrl);
+    if (bpm >= 10.0f)
+        m->bpm = bpm;
+    else /* no external clock arriving: the last tempo, as stock's sequencer */
+        bpm = m->bpm > 0 ? m->bpm : 120.0f;
     for (u32 l = 0; l < MOD_LFOS; l++) {
         const struct mod_lfo *f = &m->s.l[l];
         float hz = f->sync ? bpm * 0.4f / (float)div_beats[f->div] : cfw_lfo_hz(f->rate);

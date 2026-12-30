@@ -134,6 +134,7 @@ fw_key_fill            = 0x6004f8b5; /* = Play+ 0x600d928d */
 fw_audio_zero          = 0x2002782c; /* = Play+ 0x20037d9c */
 fw_sinf                = 0x6007b20d; /* = Play+ 0x6016e165 */
 fw_app_obj             = 0x2000aa68; /* getter 0x6003fa30 */
+fw_tempo               = 0x600453f9; /* (ctrl) -> float BPM: the external clock's (Clock In, 0 = none arriving) or the project's */
 
 /* batch 44 port (sigmatch from the Play+ 1.3.0 functions, call sites by BL scan) */
 fw_rnd_step            = 0x6005e5c1; /* = Play+ 0x600edf51: Randomize type +d, clamped, reroll */

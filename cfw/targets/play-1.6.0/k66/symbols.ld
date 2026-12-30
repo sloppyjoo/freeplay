@@ -106,6 +106,7 @@ fw_key_fill            = 0x00029c59; /* = RT 0x6004f8b5 */
 fw_audio_zero          = 0x20001b18; /* = RT 0x2002782c */
 fw_sinf                = 0x00053311; /* = RT 0x6007b20d */
 fw_app_obj             = 0x1fff44a8; /* getter 0x19dfc (target.h MENU_CTX_APP comment says 0x2000aa68: that is RT) */
+fw_tempo               = 0x1f70d; /* (ctrl) -> float BPM: the external clock's (Clock In, 0 = none arriving) or the project's */
 
 /* batch 44 port (the RT functions' K66 twins: k66map + call order, checked by disassembly) */
 fw_rnd_step              = 0x0003893d; /* = RT 0x6005e5c1 (called at 0x1f248, reroll + 0xa8 as on RT) */

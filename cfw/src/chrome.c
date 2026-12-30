@@ -369,9 +369,13 @@ static void bar_view(u32 set, struct bar_view *b)
     if (cfw_ptr_ok(grid))
         b->rec = U8(grid, MODE_LIVE_REC);
     if (cfw_ptr_ok(proj)) {
-        float bpm = AT(proj, PROJ_TEMPO, float);
-        /* whole BPM only, rounded (user, 2026-11-19: the tempo pill never shows decimals) */
-        ui_put_u(b->tempo, bpm > 0 && bpm < 1000 ? (u32)(bpm + 0.5f) : 0);
+        float bpm = fw_tempo((char *)app + APP_CTRL); /* (an external clock's too: GitHub issue 19) */
+        /* whole BPM only, rounded (user, 2026-11-19: the tempo pill never shows decimals); no clock arriving: "-", as stock's
+         * Tempo page */
+        if (bpm > 0)
+            ui_put_u(b->tempo, (u32)(bpm + 0.5f));
+        else
+            ui_put_s(b->tempo, "-");
     }
 }
 

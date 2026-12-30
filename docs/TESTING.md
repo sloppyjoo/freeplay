@@ -7,7 +7,7 @@ Start with a project you don't mind losing, and load a loop or break into it.
 ## Basics
 
 - [ ] It updates, restarts and works as normal.
-- [ ] *Settings → Firmware* shows `1.3.0-FreePlay1.0.6` (Play+) or `1.6.0-FreePlay1.0.6` (original Play).
+- [ ] *Settings → Firmware* shows `1.3.0-FreePlay1.0.7` (Play+) or `1.6.0-FreePlay1.0.7` (original Play).
 - [ ] Your existing projects load and sound the same.
 - [ ] The Menu has LFO and Matrix rows.
 

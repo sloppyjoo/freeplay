@@ -42,7 +42,6 @@
 
 /* ---- HW controller (button handler FUN_600d08c4) ------------------------------------------------------------- */
 #define CTRL_UI 0x0c
-#define CTRL_CLOCK 0x14         /* MIDI clock object */
 #define CTRL_DIRTY_A 0x1c       /* project changed: *(*(ctrl + CTRL_DIRTY_A) + DIRTY_A_OFF) = 1 */
 #define DIRTY_A_OFF 0x1c4
 #define CTRL_EXT_TEMPO 0xb8     /* u8 at *(ctrl + CTRL_DIRTY_A): external tempo on (FUN_600ce9c4) */
@@ -59,7 +58,6 @@
 #define CTRL_PARAM_TABLE 0x24b8 /* the parameter table: a PTAB_ROW-byte row per step parameter (SP_*) */
 #define PTAB_ROW 0x20
 #define PTAB_STEP 0x04          /* row: the step per encoder / knob click */
-#define CLOCK_VT_TEMPO 0x84     /* MIDI clock vt: -> float, the tempo arriving (0 = none) */
 #define SE_KNOB 7               /* CTRL_KNOB of the Sample Start / Sample End page */
 #define SAMPLE_KNOB 2           /* CTRL_KNOB of the Sample / Folder page */
 #define NUM_KNOBS 15            /* knob ids 0..14 */

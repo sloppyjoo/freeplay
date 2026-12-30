@@ -1,5 +1,13 @@
 # Changelog
 
+## FreePlay 1.0.7
+
+**Fixed**
+
+- With an external MIDI clock, the tempo at the top of the screen shows the clock's tempo, and Arp, Echo and synced LFOs run at it. Before, they kept the project's own tempo.
+
+Settings → Firmware shows `1.3.0-FreePlay1.0.7` on the Play+ and `1.6.0-FreePlay1.0.7` on the original Play.
+
 ## FreePlay 1.0.6
 
 **Fixed**

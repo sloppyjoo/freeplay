@@ -413,9 +413,8 @@ int cfw_menu_render(void *w)
         sx[0] = 0;
         if (nn >= 0)
             ui_put_u(sx, (u32)nn);
-        void *ctrl = fw_app_obj + APP_CTRL, *ck = PTR(ctrl, CTRL_CLOCK);
-        float bpm = cfw_str_eq(lb, "Clock In") && U8(PTR(ctrl, CTRL_DIRTY_A), CTRL_EXT_TEMPO) && cfw_ptr_ok(ck)
-                        ? VFN(ck, CLOCK_VT_TEMPO, float)(ck) : 0;
+        void *ctrl = fw_app_obj + APP_CTRL;
+        float bpm = cfw_str_eq(lb, "Clock In") && U8(PTR(ctrl, CTRL_DIRTY_A), CTRL_EXT_TEMPO) ? fw_tempo(ctrl) : 0;
         if (bpm > 0)
             ui_put_s(cfw_put_uint(sx, (u32)(bpm + 0.5f)), " BPM");
         if (bpm > 0 || (cfw_str_eq(lb, "Clock Out") && val && !cfw_str_eq(val, "Off")))
